@@ -88,9 +88,7 @@ describe('BCJ2 archives (large varints)', () => {
       );
     });
 
-    it('should extract file content from BCJ2 archive', function (done) {
-      // Extracting 80MB file takes a while on older Node versions
-      this.timeout(120000);
+    it('should extract file content from BCJ2 archive', (done) => {
       // This test validates that BCJ2-compressed file content can be extracted.
       // BCJ2 splits data into 4 streams (main + 3 call/jump streams) and requires
       // special decoding before LZMA decompression.

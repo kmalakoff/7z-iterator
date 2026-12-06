@@ -108,9 +108,7 @@ function findNative7z(callback: (tool: NativeTool | null) => void): void {
 describe('Comparison - 7z-iterator vs native sevenzip', () => {
   let nativeTool: NativeTool | null = null;
 
-  before(function (done) {
-    this.timeout(120000);
-
+  before((done) => {
     findNative7z((tool) => {
       nativeTool = tool;
       if (!tool) {
