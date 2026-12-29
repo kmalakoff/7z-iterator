@@ -2,6 +2,12 @@
 
 All notable changes to 7z-iterator are documented here.
 
+## [2.2.17] - 2026-12-28
+
+### Changed
+
+- Requires extract-base-iterator 3.5.2 or later, which rejects archive entries whose path or link target would leave the destination folder.
+
 ## [2.2.15] - 2026-11-23
 
 ### Fixed

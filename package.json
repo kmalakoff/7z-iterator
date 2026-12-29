@@ -54,7 +54,7 @@
   },
   "dependencies": {
     "call-once-fn": "^1.1.6",
-    "extract-base-iterator": "^3.5.0",
+    "extract-base-iterator": "^3.5.2",
     "fs-remove-compat": "^1.0.0",
     "graceful-fs": "^4.2.11",
     "mkdirp-classic": "^0.5.2",
