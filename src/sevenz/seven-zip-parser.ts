@@ -25,18 +25,18 @@ import oo from 'on-one';
 import pump from 'pump';
 import type Stream from 'stream';
 import { defer } from '../compat.ts';
-import type { ArchiveSource } from './ArchiveSource.ts';
+import type { ArchiveSource } from './archive-source.ts';
 import { type Codec, decodeBcj2Multi, getCodec, getCodecName, isBcj2Codec, isCodecSupported } from './codecs/index.ts';
-import { attachSafeDestroy, FolderStreamSplitter } from './FolderStreamSplitter.ts';
+import { attachSafeDestroy, FolderStreamSplitter } from './folder-stream-splitter.ts';
 
 type Readable = Stream.Readable;
 
 import { type CodedError, createCodedError, ErrorCode, FileAttribute, PropertyId, SIGNATURE_HEADER_SIZE, UnixMode } from './constants.ts';
 import { type FileInfo, parseEncodedHeader, parseHeaderContent, parseSignatureHeader, type SignatureHeader, type StreamsInfo } from './headers.ts';
-import { readNumber } from './NumberCodec.ts';
+import { readNumber } from './number-codec.ts';
 
 // Re-export for backwards compatibility
-export { type ArchiveSource, BufferSource, FileSource } from './ArchiveSource.ts';
+export { type ArchiveSource, BufferSource, FileSource } from './archive-source.ts';
 
 // Entry type for iteration
 export interface SevenZipEntry {

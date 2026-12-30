@@ -10,7 +10,7 @@
 
 import { allocBuffer } from 'extract-base-iterator';
 import type { Transform } from 'stream';
-import createBufferingDecoder from './createBufferingDecoder.ts';
+import createBufferingDecoder from './create-buffering-decoder.ts';
 
 // Range coder constants
 const kTopValue = 1 << 24;

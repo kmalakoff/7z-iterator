@@ -5,8 +5,8 @@ import fs from 'fs';
 import { safeRm } from 'fs-remove-compat';
 import path from 'path';
 import { DATA_DIR, TARGET } from '../lib/constants.ts';
-import { countOpenFdsForInode } from '../lib/openFds.ts';
-import waitFor from '../lib/waitFor.ts';
+import { countOpenFdsForInode, FD_DIR } from '../lib/open-fds.ts';
+import waitFor from '../lib/wait-for.ts';
 
 function listTempFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -50,6 +50,9 @@ describe('SevenZipIterator', () => {
   });
 
   describe('stream-source cleanup', () => {
+    // A visible marker for the fd assertions below, which the temp file tests leave out here
+    if (!FD_DIR) it.skip('open temp fd assertions need /dev/fd or /proc/self/fd, absent on this platform');
+
     it('should leave 0 temp files and 0 open temp fds on source emit("error") mid-copy', (done) => {
       const data = fs.readFileSync(path.join(DATA_DIR, 'copy.7z'));
       const half = data.slice(0, Math.floor(data.length / 2));
@@ -68,7 +71,7 @@ describe('SevenZipIterator', () => {
           assert.ok(err, 'Iteration should fail with stream error');
           assert.strictEqual(err.message, 'stream emit error');
           assert.strictEqual(findNewFiles(tempDir, before).length, 0, 'Should leave 0 temp files');
-          if (stat) {
+          if (stat && FD_DIR) {
             assert.strictEqual(countOpenFdsForInode(stat.dev, stat.ino), 0, 'Should leave 0 open temp fds');
           }
           done();
@@ -80,11 +83,11 @@ describe('SevenZipIterator', () => {
         'iterator temp file created',
         () => {
           const added = findNewFiles(tempDir, before);
-          if (added.length === 0) return false;
+          if (added.length === 0) return undefined;
           const candidate = path.join(tempDir, added[0]);
-          if (!fs.existsSync(candidate)) return false;
+          if (!fs.existsSync(candidate)) return undefined;
           const st = fs.statSync(candidate);
-          if (st.size === 0) return false;
+          if (st.size === 0) return undefined;
           tempPath = candidate;
           createdFiles.push(tempPath);
           stat = st;
@@ -115,7 +118,7 @@ describe('SevenZipIterator', () => {
           assert.ok(err, 'Iteration should fail with destroy error');
           assert.strictEqual(err.message, 'stream destroy error');
           assert.strictEqual(findNewFiles(tempDir, before).length, 0, 'Should leave 0 temp files');
-          if (stat) {
+          if (stat && FD_DIR) {
             assert.strictEqual(countOpenFdsForInode(stat.dev, stat.ino), 0, 'Should leave 0 open temp fds');
           }
           done();
@@ -127,11 +130,11 @@ describe('SevenZipIterator', () => {
         'iterator temp file created',
         () => {
           const added = findNewFiles(tempDir, before);
-          if (added.length === 0) return false;
+          if (added.length === 0) return undefined;
           const candidate = path.join(tempDir, added[0]);
-          if (!fs.existsSync(candidate)) return false;
+          if (!fs.existsSync(candidate)) return undefined;
           const st = fs.statSync(candidate);
-          if (st.size === 0) return false;
+          if (st.size === 0) return undefined;
           tempPath = candidate;
           createdFiles.push(tempPath);
           stat = st;
@@ -166,11 +169,11 @@ describe('SevenZipIterator', () => {
         'iterator temp file created',
         () => {
           const added = findNewFiles(tempDir, before);
-          if (added.length === 0) return false;
+          if (added.length === 0) return undefined;
           const candidate = path.join(tempDir, added[0]);
-          if (!fs.existsSync(candidate)) return false;
+          if (!fs.existsSync(candidate)) return undefined;
           const st = fs.statSync(candidate);
-          if (st.size === 0) return false;
+          if (st.size === 0) return undefined;
           tempPath = candidate;
           createdFiles.push(tempPath);
           stat = st;
@@ -179,7 +182,7 @@ describe('SevenZipIterator', () => {
         (waitErr) => {
           if (waitErr) return done(waitErr);
           iterator.destroy();
-          waitFor('iterator temp file and fd cleaned up after destroy', () => findNewFiles(tempDir, before).length === 0 && (!stat || countOpenFdsForInode(stat.dev, stat.ino) === 0), done);
+          waitFor('iterator temp file and fd cleaned up after destroy', () => (findNewFiles(tempDir, before).length === 0 && (!stat || !FD_DIR || countOpenFdsForInode(stat.dev, stat.ino) === 0)) || undefined, done);
         }
       );
     });

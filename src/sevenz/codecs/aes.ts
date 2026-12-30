@@ -17,7 +17,7 @@
 import crypto from 'crypto';
 import { allocBuffer, bufferFrom } from 'extract-base-iterator';
 import type { Transform } from 'stream';
-import createBufferingDecoder from './createBufferingDecoder.ts';
+import createBufferingDecoder from './create-buffering-decoder.ts';
 
 // Global password storage - set before decryption
 let _password: string | null = null;

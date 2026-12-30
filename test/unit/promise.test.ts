@@ -6,7 +6,7 @@ import mkdirp from 'mkdirp-classic';
 import path from 'path';
 import Pinkie from 'pinkie-promise';
 import { DATA_DIR, TARGET } from '../lib/constants.ts';
-import validateFiles from '../lib/validateFiles.ts';
+import validateFiles from '../lib/validate-files.ts';
 
 function extract(iterator: SevenZipIterator, dest: string, options: ExtractOptions & { concurrency?: number }, callback: (err?: Error | null) => void): void {
   iterator

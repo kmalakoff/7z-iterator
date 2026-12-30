@@ -7,7 +7,7 @@
 
 import type { CallFn } from 'call-once-fn';
 import once from 'call-once-fn';
-import { destroyStream, type FileAttributes, FileEntry, type Lock, type NoParamCallback, waitForAccess } from 'extract-base-iterator';
+import { createWriteStreamCloser, destroyStream, type FileAttributes, FileEntry, type Lock, type NoParamCallback, waitForAccess } from 'extract-base-iterator';
 import fs from 'graceful-fs';
 import oo from 'on-one';
 import type { ExtractOptions } from './types.ts';
@@ -65,35 +65,13 @@ export default class SevenZipFileEntry extends FileEntry {
 
     try {
       const writeStream = fs.createWriteStream(fullPath);
+      const closeWriteStream = createWriteStreamCloser(writeStream);
       let sourceError: Error | null = null;
-      let writeStreamOpened = false;
-      let writeStreamClosed = false;
-
-      writeStream.once('open', () => {
-        writeStreamOpened = true;
-      });
-      writeStream.once('close', () => {
-        writeStreamClosed = true;
-      });
 
       // Listen for errors on source stream (errors don't propagate through pipe)
       stream.on('error', (streamErr: Error) => {
         sourceError = streamErr;
-        // Suppress late EBADF on Node 0.8 after destroying an active WriteStream
-        writeStream.on('error', () => {});
-        if (writeStreamClosed) {
-          cb(streamErr);
-        } else {
-          writeStream.once('close', () => cb(streamErr));
-          destroyStream(writeStream);
-          // Node 0.10-0.12 can leave a pending open unclosed after destroy().
-          const ws = writeStream as fs.WriteStream & { close?: () => void; closed?: boolean; fd?: number | null };
-          if (!writeStreamOpened && !writeStreamClosed && typeof ws.close === 'function') {
-            writeStream.once('open', () => {
-              if (!writeStreamClosed && !ws.closed && ws.fd !== null && typeof ws.close === 'function') ws.close();
-            });
-          }
-        }
+        closeWriteStream(() => cb(streamErr));
       });
 
       // Pipe and listen for write stream completion/errors

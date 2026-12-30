@@ -4,11 +4,11 @@ import fs from 'fs';
 import { safeRm } from 'fs-remove-compat';
 import mkdirp from 'mkdirp-classic';
 import path from 'path';
-import streamToSource from '../../../src/lib/streamToSource.ts';
+import streamToSource from '../../../src/lib/stream-to-source.ts';
 import { bufferAlloc } from '../../lib/compat.ts';
 import { DATA_DIR, TMP_DIR } from '../../lib/constants.ts';
-import { countOpenFdsForInode } from '../../lib/openFds.ts';
-import waitFor from '../../lib/waitFor.ts';
+import { countOpenFdsForInode, FD_DIR } from '../../lib/open-fds.ts';
+import waitFor from '../../lib/wait-for.ts';
 
 const SCRATCH_DIR = path.join(TMP_DIR, 'stream-to-source');
 
@@ -23,6 +23,9 @@ function destroyWithError(stream: NodeJS.ReadableStream, err: Error): void {
 }
 
 describe('streamToSource', () => {
+  // A visible marker for the fd assertions below, which the temp file tests leave out here
+  if (!FD_DIR) it.skip('open temp fd assertions need /dev/fd or /proc/self/fd, absent on this platform');
+
   beforeEach((done) => {
     safeRm(SCRATCH_DIR, () => {
       mkdirp(SCRATCH_DIR, done);
@@ -68,7 +71,7 @@ describe('streamToSource', () => {
       assert.ok(err, 'Should receive source error');
       assert.strictEqual(err.message, 'source read error');
       assert.strictEqual(fs.existsSync(tempPath), false, 'Temp file should be removed');
-      if (stat) {
+      if (stat && FD_DIR) {
         assert.strictEqual(countOpenFdsForInode(stat.dev, stat.ino), 0, 'No open fd for temp file');
       }
       done();
@@ -78,9 +81,9 @@ describe('streamToSource', () => {
     waitFor(
       'temp file written before emit error',
       () => {
-        if (!fs.existsSync(tempPath)) return false;
+        if (!fs.existsSync(tempPath)) return undefined;
         const st = fs.statSync(tempPath);
-        if (st.size === 0) return false;
+        if (st.size === 0) return undefined;
         stat = st;
         return true;
       },
@@ -105,7 +108,7 @@ describe('streamToSource', () => {
       assert.ok(err, 'Should receive destroy error');
       assert.strictEqual(err.message, 'source destroyed');
       assert.strictEqual(fs.existsSync(tempPath), false, 'Temp file should be removed');
-      if (stat) {
+      if (stat && FD_DIR) {
         assert.strictEqual(countOpenFdsForInode(stat.dev, stat.ino), 0, 'No open fd for temp file');
       }
       done();
@@ -115,9 +118,9 @@ describe('streamToSource', () => {
     waitFor(
       'temp file written before destroy',
       () => {
-        if (!fs.existsSync(tempPath)) return false;
+        if (!fs.existsSync(tempPath)) return undefined;
         const st = fs.statSync(tempPath);
-        if (st.size === 0) return false;
+        if (st.size === 0) return undefined;
         stat = st;
         return true;
       },
@@ -146,9 +149,9 @@ describe('streamToSource', () => {
     waitFor(
       'temp file written before cancel',
       () => {
-        if (!fs.existsSync(tempPath)) return false;
+        if (!fs.existsSync(tempPath)) return undefined;
         const st = fs.statSync(tempPath);
-        if (st.size === 0) return false;
+        if (st.size === 0) return undefined;
         stat = st;
         return true;
       },
@@ -157,7 +160,7 @@ describe('streamToSource', () => {
         (handle as { cancel: () => void }).cancel();
         waitFor(
           'temp file and fd removed after cancel',
-          () => !fs.existsSync(tempPath) && (!stat || countOpenFdsForInode(stat.dev, stat.ino) === 0),
+          () => (!fs.existsSync(tempPath) && (!stat || !FD_DIR || countOpenFdsForInode(stat.dev, stat.ino) === 0)) || undefined,
           (cleanErr) => {
             if (cleanErr) return done(cleanErr);
             assert.strictEqual(cbCalled, false, 'Cancelled copy should not invoke callback');

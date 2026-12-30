@@ -28,11 +28,11 @@ import {
 } from 'xz-compat';
 import { defer } from '../../compat.ts';
 import { CodecId, createCodedError, ErrorCode } from '../constants.ts';
-import { createAesDecoder, decodeAes, getPassword, setPassword } from './Aes.ts';
-import { createBcj2Decoder, decodeBcj2, decodeBcj2Multi } from './Bcj2.ts';
-import { createBzip2Decoder, decodeBzip2 } from './BZip2.ts';
-import { createCopyDecoder, decodeCopy } from './Copy.ts';
-import { createDeflateDecoder, decodeDeflate } from './Deflate.ts';
+import { createAesDecoder, decodeAes, getPassword, setPassword } from './aes.ts';
+import { createBcj2Decoder, decodeBcj2, decodeBcj2Multi } from './bcj2.ts';
+import { createBzip2Decoder, decodeBzip2 } from './bzip2.ts';
+import { createCopyDecoder, decodeCopy } from './copy.ts';
+import { createDeflateDecoder, decodeDeflate } from './deflate.ts';
 
 // Re-export password functions for API access
 export { getPassword, setPassword };

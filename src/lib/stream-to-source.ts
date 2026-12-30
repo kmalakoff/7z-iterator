@@ -1,13 +1,13 @@
 // Stream to source conversion: writes stream to temp file for random access
 import type { CallFn } from 'call-once-fn';
 import once from 'call-once-fn';
-import { destroyStream, waitForAccess } from 'extract-base-iterator';
+import { createWriteStreamCloser, waitForAccess } from 'extract-base-iterator';
 import { safeRm } from 'fs-remove-compat';
 import fs from 'graceful-fs';
 import mkdirp from 'mkdirp-classic';
 import oo from 'on-one';
 import path from 'path';
-import { FileSource } from '../sevenz/SevenZipParser.ts';
+import { FileSource } from '../sevenz/seven-zip-parser.ts';
 
 export interface StreamToSourceOptions {
   tempPath: string;
@@ -36,19 +36,11 @@ export default function streamToSource(stream: NodeJS.ReadableStream, options: S
 
   mkdirp.sync(path.dirname(tempPath));
   const writeStream = fs.createWriteStream(tempPath);
+  const closeWriteStream = createWriteStreamCloser(writeStream);
 
   let settled = false;
   let streamEnded = false;
-  let wsOpened = false;
-  let wsClosed = false;
   let openFd: number | null = null;
-
-  writeStream.once('open', () => {
-    wsOpened = true;
-  });
-  writeStream.once('close', () => {
-    wsClosed = true;
-  });
 
   function cleanupTemp(afterClose?: () => void): void {
     const s = stream as NodeJS.ReadableStream & { unpipe?: (dest?: NodeJS.WritableStream) => void };
@@ -62,9 +54,6 @@ export default function streamToSource(stream: NodeJS.ReadableStream, options: S
         // Already closed
       }
     }
-    // Suppress late EBADF on Node 0.8 after destroying an active WriteStream
-    writeStream.on('error', () => {});
-
     let cleaned = false;
     function finishCleanup(): void {
       if (cleaned) return;
@@ -74,19 +63,7 @@ export default function streamToSource(stream: NodeJS.ReadableStream, options: S
       });
     }
 
-    if (wsClosed) {
-      finishCleanup();
-    } else {
-      writeStream.once('close', finishCleanup);
-      destroyStream(writeStream);
-      // Node 0.10-0.12 WriteStream.destroy() before 'open' does not close the fd once it opens
-      const ws = writeStream as fs.WriteStream & { close?: () => void; closed?: boolean; fd?: number | null };
-      if (!wsOpened && !wsClosed && typeof ws.close === 'function') {
-        writeStream.once('open', () => {
-          if (!wsClosed && !ws.closed && ws.fd !== null && typeof ws.close === 'function') ws.close();
-        });
-      }
-    }
+    closeWriteStream(finishCleanup);
   }
 
   stream.once('end', () => {

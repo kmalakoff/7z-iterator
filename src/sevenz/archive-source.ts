@@ -8,6 +8,7 @@
 import { allocBuffer, type BufferLike, BufferList, canAllocateBufferSize, Readable } from 'extract-base-iterator';
 import fs from 'fs';
 import type Stream from 'stream';
+import { addDestroy, type DestroyableReadable } from '../compat.ts';
 
 // Helper to create a Readable stream compatible with Node 0.8
 function createReadableStream(readFn: (stream: Stream.Readable) => void): Stream.Readable {
@@ -15,21 +16,9 @@ function createReadableStream(readFn: (stream: Stream.Readable) => void): Stream
   stream._read = function () {
     if (!(this as DestroyableReadable).destroyed) readFn(this);
   };
-  // Node 4-7 streams have no destroy(): add one that stops reading and unpipes, so destroying an entry stream (or pump's teardown) stops the reads
-  const s = stream as DestroyableReadable;
-  if (typeof s.destroy !== 'function') {
-    s.destroy = function () {
-      if (this.destroyed) return this;
-      this.destroyed = true;
-      this.unpipe();
-      this.emit('close');
-      return this;
-    };
-  }
+  addDestroy(stream);
   return stream;
 }
-
-type DestroyableReadable = Stream.Readable & { destroyed?: boolean; destroy?: () => DestroyableReadable };
 
 /**
  * Archive source abstraction - allows reading from file descriptor or buffer

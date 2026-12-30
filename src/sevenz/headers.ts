@@ -3,7 +3,7 @@
 
 import { bufferEquals, readUInt64LE, verifyCrc32Region } from 'extract-base-iterator';
 import { createCodedError, ErrorCode, PropertyId, SEVENZ_MAGIC } from './constants.ts';
-import { readDefinedVector, readNumber } from './NumberCodec.ts';
+import { readDefinedVector, readNumber } from './number-codec.ts';
 
 // Type definitions
 export interface SignatureHeader {

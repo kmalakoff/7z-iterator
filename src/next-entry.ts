@@ -2,10 +2,10 @@ import type { CallFn } from 'call-once-fn';
 import once from 'call-once-fn';
 import { type DirectoryAttributes, DirectoryEntry, type FileAttributes, type LinkAttributes, type Lock, SymbolicLinkEntry } from 'extract-base-iterator';
 import path from 'path';
-import FileEntry from './FileEntry.ts';
-import type SevenZipIterator from './SevenZipIterator.ts';
+import FileEntry from './file-entry.ts';
+import type SevenZipIterator from './seven-zip-iterator.ts';
 import { UnixMode } from './sevenz/constants.ts';
-import type { SevenZipEntry, SevenZipParser } from './sevenz/SevenZipParser.ts';
+import type { SevenZipEntry, SevenZipParser } from './sevenz/seven-zip-parser.ts';
 import type { Entry, EntryCallback } from './types.ts';
 
 export type NextCallback = (error?: Error | null, entry?: Entry) => void;

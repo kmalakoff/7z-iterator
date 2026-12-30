@@ -5,7 +5,7 @@ import mkdirp from 'mkdirp-classic';
 import path from 'path';
 import Pinkie from 'pinkie-promise';
 import { DATA_DIR, TARGET } from '../lib/constants.ts';
-import validateFiles from '../lib/validateFiles.ts';
+import validateFiles from '../lib/validate-files.ts';
 
 async function extract(iterator: SevenZipIterator, dest: string, options: ExtractOptions): Promise<void> {
   for await (const entry of iterator as AsyncIterable<Entry>) {

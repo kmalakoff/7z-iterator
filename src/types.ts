@@ -1,9 +1,9 @@
 export { DirectoryEntry, LinkEntry, Lock, SymbolicLinkEntry } from 'extract-base-iterator';
-export { default as FileEntry } from './FileEntry.ts';
-export type { SevenZipEntry } from './sevenz/SevenZipParser.ts';
+export { default as FileEntry } from './file-entry.ts';
+export type { SevenZipEntry } from './sevenz/seven-zip-parser.ts';
 
 import type { ExtractOptions as BaseExtractOptions, DirectoryEntry, LinkEntry, SymbolicLinkEntry } from 'extract-base-iterator';
-import type FileEntry from './FileEntry.ts';
+import type FileEntry from './file-entry.ts';
 
 // 7z-specific Entry union type with 7z-specific FileEntry
 export type Entry = DirectoryEntry | FileEntry | LinkEntry | SymbolicLinkEntry;

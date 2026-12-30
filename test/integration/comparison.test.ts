@@ -8,7 +8,7 @@
 
 import SevenZipIterator from '7z-iterator';
 import assert from 'assert';
-import { exec } from 'child_process';
+import spawnCallback from 'cross-spawn-cb';
 import fs from 'fs';
 import Iterator, { type Entry as FSEntry } from 'fs-iterator';
 import { safeRmSync } from 'fs-remove-compat';
@@ -31,15 +31,8 @@ const SEVENZIP_EXTRACT_DIR = path.join(TMP_DIR, 'sevenzip');
 const ITERATOR_EXTRACT_DIR = path.join(TMP_DIR, '7z-iterator');
 
 // Windows archives carry no Unix permissions; each native tool picks its own default.
-// On macOS both 7zz and 7z use 0o700; on Linux p7zip uses 0o755.
+// On macOS 7z uses 0o700; on Linux p7zip uses 0o755.
 const NATIVE_DIR_MODE = process.platform === 'linux' ? 493 : 448;
-
-const NATIVE_7Z_TOOLS = [
-  { command: '7zz', defaultDirMode: NATIVE_DIR_MODE },
-  { command: '7z', defaultDirMode: NATIVE_DIR_MODE },
-];
-
-type NativeTool = (typeof NATIVE_7Z_TOOLS)[0];
 
 // Directory type bit (0o40000 = 16384)
 const S_IFDIR = 16384;
@@ -89,38 +82,11 @@ function removeDir(dirPath: string): void {
   }
 }
 
-/**
- * Find the first available native 7z tool, returning its command and known default dir mode.
- */
-function findNative7z(callback: (tool: NativeTool | null) => void): void {
-  let i = 0;
-  function tryNext(): void {
-    if (i >= NATIVE_7Z_TOOLS.length) {
-      callback(null);
-      return;
-    }
-    const tool = NATIVE_7Z_TOOLS[i++];
-    exec(`which ${tool.command}`, (err) => (err ? tryNext() : callback(tool)));
-  }
-  tryNext();
-}
-
 describe('Comparison - 7z-iterator vs native sevenzip', () => {
-  let nativeTool: NativeTool | null = null;
-
   before((done) => {
-    findNative7z((tool) => {
-      nativeTool = tool;
-      if (!tool) {
-        console.log('    Skipping 7z comparison tests - native 7zz/7z not available');
-        done();
-        return;
-      }
-
-      ensureFixture(ARCHIVE)((err) => {
-        if (err) return done(err);
-        startExtraction();
-      });
+    ensureFixture(ARCHIVE)((err) => {
+      if (err) return done(err);
+      startExtraction();
     });
 
     function startExtraction(): void {
@@ -128,10 +94,9 @@ describe('Comparison - 7z-iterator vs native sevenzip', () => {
       removeDir(SEVENZIP_EXTRACT_DIR);
       removeDir(ITERATOR_EXTRACT_DIR);
 
-      const tool = nativeTool as NativeTool;
       // Extract with native 7z
-      console.log(`Extracting with native ${tool.command}...`);
-      exec(`${tool.command} x -y -o${SEVENZIP_EXTRACT_DIR} ${CACHE_PATH}`, (err, _stdout, _stderr) => {
+      console.log('Extracting with native 7z...');
+      spawnCallback('7z', ['x', '-y', `-o${SEVENZIP_EXTRACT_DIR}`, CACHE_PATH], (err) => {
         if (err) return done(err);
 
         // Extract with 7z-iterator
@@ -156,16 +121,9 @@ describe('Comparison - 7z-iterator vs native sevenzip', () => {
     }
   });
 
-  it('should produce identical extraction results', function (done) {
-    if (!nativeTool) {
-      this.skip();
-      return;
-    }
-
-    const tool = nativeTool;
-
+  it('should produce identical extraction results', (done) => {
     // Collect stats from both directories
-    console.log(`Collecting stats from native ${tool.command} extraction...`);
+    console.log('Collecting stats from native 7z extraction...');
     collectStats(SEVENZIP_EXTRACT_DIR, (err1, statsSevenZip) => {
       if (err1) {
         done(err1);
@@ -188,14 +146,14 @@ describe('Comparison - 7z-iterator vs native sevenzip', () => {
         // Check for files only in native
         for (const filePath in sz) {
           if (!(filePath in si)) {
-            differences.push(`File exists in native ${tool.command} but not in 7z-iterator: ${filePath}`);
+            differences.push(`File exists in native 7z but not in 7z-iterator: ${filePath}`);
           }
         }
 
         // Check for files only in 7z-iterator
         for (const filePath in si) {
           if (!(filePath in sz)) {
-            differences.push(`File exists in 7z-iterator but not in native ${tool.command}: ${filePath}`);
+            differences.push(`File exists in 7z-iterator but not in native 7z: ${filePath}`);
           }
         }
 
@@ -216,7 +174,7 @@ describe('Comparison - 7z-iterator vs native sevenzip', () => {
             if (statNative.mode !== statIterator.mode) {
               // Windows archives have no Unix permissions; native tools apply their own default.
               // Accept the known difference between this tool's dir default and 7z-iterator's (0o755).
-              const nativeDirDefault = S_IFDIR | tool.defaultDirMode;
+              const nativeDirDefault = S_IFDIR | NATIVE_DIR_MODE;
               const iteratorDirDefault = S_IFDIR | 493; // UnixMode.DEFAULT_DIR = 0o755
               if (!(statNative.mode === nativeDirDefault && statIterator.mode === iteratorDirDefault)) {
                 differences.push(`Mode mismatch for ${filePath}: native=${statNative.mode.toString(8)}, 7z-iterator=${statIterator.mode.toString(8)}`);
@@ -233,7 +191,7 @@ describe('Comparison - 7z-iterator vs native sevenzip', () => {
           }
           console.error('=========================\n');
 
-          done(new Error(`Found ${differences.length} difference(s) between native ${tool.command} and 7z-iterator extraction`));
+          done(new Error(`Found ${differences.length} difference(s) between native 7z and 7z-iterator extraction`));
           return;
         }
 

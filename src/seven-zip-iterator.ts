@@ -4,10 +4,10 @@ import fs from 'graceful-fs';
 import path from 'path';
 import Queue from 'queue-cb';
 import tempSuffix from 'temp-suffix';
-import streamToSource, { type SourceResult, type StreamToSourceHandle } from './lib/streamToSource.ts';
-import nextEntry from './nextEntry.ts';
+import streamToSource, { type SourceResult, type StreamToSourceHandle } from './lib/stream-to-source.ts';
+import nextEntry from './next-entry.ts';
 import { setPassword } from './sevenz/codecs/index.ts';
-import { type ArchiveSource, FileSource, type SevenZipEntry, SevenZipParser } from './sevenz/SevenZipParser.ts';
+import { type ArchiveSource, FileSource, type SevenZipEntry, SevenZipParser } from './sevenz/seven-zip-parser.ts';
 
 import type { Entry, ExtractOptions } from './types.ts';
 
